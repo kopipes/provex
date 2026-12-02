@@ -25,6 +25,8 @@ export default function AdminClaimsPage() {
   const [projectFilter, setProjectFilter] = useState<number | undefined>();
   const [categoryFilter, setCategoryFilter] = useState('');
   const [userFilter, setUserFilter] = useState<number | undefined>();
+  const [userSearch, setUserSearch] = useState('');
+  const [showUserOptions, setShowUserOptions] = useState(false);
   const [periodFilter, setPeriodFilter] = useState('all');
   const [exportStartDate, setExportStartDate] = useState('');
   const [exportEndDate, setExportEndDate] = useState('');
@@ -103,6 +105,31 @@ export default function AdminClaimsPage() {
         )
       );
     }
+  };
+
+  // Uniform sizing for every filter control
+  const filterControl =
+    'w-full h-10 px-3 bg-bg-surface border border-border-default rounded-radius-md text-sm text-text-primary focus:outline-none focus:border-accent';
+
+  // Users matching the typed text (name or email), capped for a compact list
+  const matchedUsers = users
+    .filter((u) => {
+      const q = userSearch.trim().toLowerCase();
+      if (!q) return true;
+      return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+    })
+    .slice(0, 8);
+
+  const selectUser = (u: User) => {
+    setUserFilter(u.id);
+    setUserSearch(u.name);
+    setShowUserOptions(false);
+  };
+
+  const clearUser = () => {
+    setUserFilter(undefined);
+    setUserSearch('');
+    setShowUserOptions(false);
   };
 
   const handleExport = async () => {
@@ -238,11 +265,12 @@ export default function AdminClaimsPage() {
               />
             </div>
             
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md"
+                className={filterControl}
+                aria-label="Filter status"
               >
                 <option value="">Semua Status</option>
                 <option value="draft">Draft</option>
@@ -254,7 +282,8 @@ export default function AdminClaimsPage() {
               <select
                 value={projectFilter || ''}
                 onChange={(e) => setProjectFilter(e.target.value ? parseInt(e.target.value) : undefined)}
-                className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md"
+                className={filterControl}
+                aria-label="Filter project"
               >
                 <option value="">Semua Project</option>
                 {projects.map((p) => (
@@ -264,38 +293,85 @@ export default function AdminClaimsPage() {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md"
+                className={filterControl}
+                aria-label="Filter kategori"
               >
                 <option value="">Semua Kategori</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.name}>{c.name}</option>
                 ))}
               </select>
-              <select
-                value={userFilter || ''}
-                onChange={(e) => setUserFilter(e.target.value ? parseInt(e.target.value) : undefined)}
-                className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md"
-              >
-                <option value="">Semua User</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>{u.name}</option>
-                ))}
-              </select>
-              <div className="flex items-center gap-2">
+
+              {/* Searchable user filter */}
+              <div className="relative">
                 <input
-                  type="date"
-                  value={exportStartDate}
-                  onChange={(e) => setExportStartDate(e.target.value)}
-                  className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md text-sm"
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => {
+                    setUserSearch(e.target.value);
+                    setUserFilter(undefined);
+                    setShowUserOptions(true);
+                  }}
+                  onFocus={() => setShowUserOptions(true)}
+                  onBlur={() => setTimeout(() => setShowUserOptions(false), 150)}
+                  placeholder="Cari user..."
+                  className={`${filterControl} ${userFilter !== undefined ? 'pr-9' : ''}`}
+                  aria-label="Filter user"
                 />
-                <span className="text-text-muted">-</span>
-                <input
-                  type="date"
-                  value={exportEndDate}
-                  onChange={(e) => setExportEndDate(e.target.value)}
-                  className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md text-sm"
-                />
+                {userFilter !== undefined && (
+                  <button
+                    type="button"
+                    onClick={clearUser}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text-primary"
+                    aria-label="Hapus filter user"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {showUserOptions && (
+                  <div className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto bg-bg-surface border border-border-default rounded-radius-md shadow-lg">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={clearUser}
+                      className="w-full text-left px-3 py-2 text-sm text-text-secondary hover:bg-bg-subtle"
+                    >
+                      Semua User
+                    </button>
+                    {matchedUsers.length === 0 ? (
+                      <p className="px-3 py-2 text-sm text-text-muted">Tidak ada user cocok</p>
+                    ) : (
+                      matchedUsers.map((u) => (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => selectUser(u)}
+                          className="w-full text-left px-3 py-2 hover:bg-bg-subtle"
+                        >
+                          <span className="block text-sm text-text-primary truncate">{u.name}</span>
+                          <span className="block text-xs text-text-muted truncate">{u.email}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
+
+              <input
+                type="date"
+                value={exportStartDate}
+                onChange={(e) => setExportStartDate(e.target.value)}
+                className={filterControl}
+                aria-label="Tanggal mulai"
+              />
+              <input
+                type="date"
+                value={exportEndDate}
+                onChange={(e) => setExportEndDate(e.target.value)}
+                className={filterControl}
+                aria-label="Tanggal selesai"
+              />
             </div>
           </div>
 

@@ -7,8 +7,8 @@ import { StatusBadge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { ReceiptViewer } from '@/components/ReceiptViewer';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { claimsAPI, analyticsAPI, projectsAPI, categoriesAPI } from '@/lib/api';
-import type { Claim, Project, Category } from '@/lib/types';
+import { claimsAPI, analyticsAPI, projectsAPI, categoriesAPI, usersAPI } from '@/lib/api';
+import type { Claim, Project, Category, User } from '@/lib/types';
 import { Search, Eye, X, Edit2, Trash2 } from 'lucide-react';
 import { useNotification } from '@/components/Toast';
 
@@ -18,11 +18,13 @@ export default function AdminClaimsPage() {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState<number | undefined>();
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [userFilter, setUserFilter] = useState<number | undefined>();
   const [periodFilter, setPeriodFilter] = useState('all');
   const [exportStartDate, setExportStartDate] = useState('');
   const [exportEndDate, setExportEndDate] = useState('');
@@ -46,7 +48,7 @@ export default function AdminClaimsPage() {
 
   useEffect(() => {
     loadData();
-  }, [filter, projectFilter, categoryFilter, exportStartDate, exportEndDate]);
+  }, [filter, projectFilter, categoryFilter, userFilter, exportStartDate, exportEndDate]);
 
   useEffect(() => {
     filterClaims();
@@ -55,7 +57,7 @@ export default function AdminClaimsPage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const params: any = { status: filter || undefined, project_id: projectFilter, category: categoryFilter || undefined };
+      const params: any = { status: filter || undefined, project_id: projectFilter, category: categoryFilter || undefined, user_id: userFilter };
       
       // Add date range filter if both dates are set
       if (exportStartDate && exportEndDate) {
@@ -66,15 +68,17 @@ export default function AdminClaimsPage() {
       console.log('Loading claims with params:', params);
       console.log('Date range:', exportStartDate, 'to', exportEndDate);
       
-      const [claimsRes, projectsRes, categoriesRes] = await Promise.all([
+      const [claimsRes, projectsRes, categoriesRes, usersRes] = await Promise.all([
         claimsAPI.list(params),
         projectsAPI.list(),
-        categoriesAPI.list()
+        categoriesAPI.list(),
+        usersAPI.list()
       ]);
       console.log('API Response:', claimsRes.data.length, 'claims');
       setClaims(claimsRes.data);
       setProjects(projectsRes.data);
       setCategories(categoriesRes.data);
+      setUsers(usersRes.data);
     } catch (err: any) {
       console.error('API Error:', err);
       setError(err.response?.data?.detail || 'Failed to load claims');
@@ -107,6 +111,7 @@ export default function AdminClaimsPage() {
       if (projectFilter) params.project_id = projectFilter;
       if (filter) params.status = filter;
       if (categoryFilter) params.category = categoryFilter;
+      if (userFilter) params.user_id = userFilter;
       if (exportStartDate && exportEndDate) {
         params.start_date = exportStartDate;
         params.end_date = exportEndDate;
@@ -264,6 +269,16 @@ export default function AdminClaimsPage() {
                 <option value="">Semua Kategori</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+              <select
+                value={userFilter || ''}
+                onChange={(e) => setUserFilter(e.target.value ? parseInt(e.target.value) : undefined)}
+                className="px-4 py-2 bg-bg-surface border border-border-default rounded-radius-md"
+              >
+                <option value="">Semua User</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>{u.name}</option>
                 ))}
               </select>
               <div className="flex items-center gap-2">

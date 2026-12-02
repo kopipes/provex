@@ -138,7 +138,7 @@ export const analyticsAPI = {
   getDashboard: () => api.get<DashboardSummary>('/analytics/dashboard'),
   getAttention: () => api.get<AttentionSummary>('/analytics/attention'),
   markAttentionSeen: () => api.post('/analytics/attention/seen'),
-  exportCSV: (params?: { period?: string; project_id?: string; status?: string; category?: string; start_date?: string; end_date?: string }) =>
+  exportCSV: (params?: { period?: string; project_id?: string; status?: string; category?: string; user_id?: string; start_date?: string; end_date?: string }) =>
     api.get('/analytics/export/csv', { params, responseType: 'blob' }),
 };
 

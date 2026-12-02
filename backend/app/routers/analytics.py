@@ -182,6 +182,7 @@ def export_csv(
     project_id: Optional[int] = Query(None),
     status: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
+    user_id: Optional[int] = Query(None),
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),
     db: Session = Depends(get_db),
@@ -213,6 +214,8 @@ def export_csv(
         query = query.filter(Claim.status == status)
     if category:
         query = query.filter(Claim.category == category)
+    if user_id:
+        query = query.filter(Claim.user_id == user_id)
     
     claims = query.order_by(Claim.created_at.desc()).all()
     

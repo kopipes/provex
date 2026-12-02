@@ -403,3 +403,27 @@ def mark_attention_seen(
     current_user.last_dashboard_seen_at = datetime.utcnow()
     db.commit()
     return {"ok": True}
+
+
+@router.get("/claim-users")
+def claim_submitters(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
+    """Distinct users who have ever submitted a claim, for the claims filter.
+
+    Returns only id and name: this list is a picker, not a user directory, so
+    email, role, department and other profile fields stay out.
+    """
+    rows = (
+        db.query(Claim.user_id, User.name)
+        .join(User, User.id == Claim.user_id)
+        .distinct()
+        .order_by(User.name.asc())
+        .all()
+    )
+    return [
+        {"user_id": user_id, "user_name": name}
+        for user_id, name in rows
+        if user_id is not None
+    ]

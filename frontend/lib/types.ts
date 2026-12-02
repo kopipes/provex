@@ -164,6 +164,11 @@ export interface DashboardSummary {
   }[];
 }
 
+export interface ClaimSubmitter {
+  user_id: number;
+  user_name: string;
+}
+
 export interface AttentionItem {
   id: number;
   merchant_name: string;

@@ -7,8 +7,8 @@ import { StatusBadge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { ReceiptViewer } from '@/components/ReceiptViewer';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { claimsAPI, analyticsAPI, projectsAPI, categoriesAPI, usersAPI } from '@/lib/api';
-import type { Claim, Project, Category, User } from '@/lib/types';
+import { claimsAPI, analyticsAPI, projectsAPI, categoriesAPI } from '@/lib/api';
+import type { Claim, Project, Category, ClaimSubmitter } from '@/lib/types';
 import { Search, Eye, X, Edit2, Trash2 } from 'lucide-react';
 import { useNotification } from '@/components/Toast';
 
@@ -18,7 +18,7 @@ export default function AdminClaimsPage() {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [claimUsers, setClaimUsers] = useState<ClaimSubmitter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
@@ -70,17 +70,17 @@ export default function AdminClaimsPage() {
       console.log('Loading claims with params:', params);
       console.log('Date range:', exportStartDate, 'to', exportEndDate);
       
-      const [claimsRes, projectsRes, categoriesRes, usersRes] = await Promise.all([
+      const [claimsRes, projectsRes, categoriesRes, claimUsersRes] = await Promise.all([
         claimsAPI.list(params),
         projectsAPI.list(),
         categoriesAPI.list(),
-        usersAPI.list()
+        analyticsAPI.getClaimUsers()
       ]);
       console.log('API Response:', claimsRes.data.length, 'claims');
       setClaims(claimsRes.data);
       setProjects(projectsRes.data);
       setCategories(categoriesRes.data);
-      setUsers(usersRes.data);
+      setClaimUsers(claimUsersRes.data);
     } catch (err: any) {
       console.error('API Error:', err);
       setError(err.response?.data?.detail || 'Failed to load claims');
@@ -111,18 +111,16 @@ export default function AdminClaimsPage() {
   const filterControl =
     'w-full h-10 px-3 bg-bg-surface border border-border-default rounded-radius-md text-sm text-text-primary focus:outline-none focus:border-accent';
 
-  // Users matching the typed text (name or email), capped for a compact list
-  const matchedUsers = users
-    .filter((u) => {
-      const q = userSearch.trim().toLowerCase();
-      if (!q) return true;
-      return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
-    })
-    .slice(0, 8);
+  // Every user who has submitted a claim, filtered by the typed name
+  const matchedUsers = claimUsers.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    return u.user_name?.toLowerCase().includes(q);
+  });
 
-  const selectUser = (u: User) => {
-    setUserFilter(u.id);
-    setUserSearch(u.name);
+  const selectUser = (u: ClaimSubmitter) => {
+    setUserFilter(u.user_id);
+    setUserSearch(u.user_name);
     setShowUserOptions(false);
   };
 
@@ -343,14 +341,13 @@ export default function AdminClaimsPage() {
                     ) : (
                       matchedUsers.map((u) => (
                         <button
-                          key={u.id}
+                          key={u.user_id}
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => selectUser(u)}
-                          className="w-full text-left px-3 py-2 hover:bg-bg-subtle"
+                          className="w-full text-left px-3 py-2 text-sm text-text-primary truncate hover:bg-bg-subtle"
                         >
-                          <span className="block text-sm text-text-primary truncate">{u.name}</span>
-                          <span className="block text-xs text-text-muted truncate">{u.email}</span>
+                          {u.user_name}
                         </button>
                       ))
                     )}
